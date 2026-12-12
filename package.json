@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "concurrently -k -n vite,app -c blue,magenta \"vite\" \"wait-on tcp:127.0.0.1:5173 && electron . --dev\"",
     "web": "vite",
+    "site": "vite website --host 127.0.0.1 --port 5175",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "start": "npm run build && electron .",

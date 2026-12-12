@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Budget Tracker</title>
+    <meta name="description" content="A budget app for Windows that keeps your money data on your own computer. Budgets, planned purchases, subscriptions, investments and shared spaces. No account needed." />
+    <meta name="theme-color" content="#f6f0e4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1422" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="top">
+      <div class="wrap top-inner">
+        <a class="brand" href="#" aria-label="Budget Tracker, top of page">
+          <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
+          Budget Tracker
+        </a>
+        <nav aria-label="Sections">
+          <a href="#budgets">Budgets</a>
+          <a href="#everything">Features</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#together">Sharing</a>
+        </nav>
+        <a class="btn btn-small" href="#download">Download</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- Hero -->
+      <section class="hero wrap">
+        <div class="hero-text">
+          <p class="eyebrow">For Windows · free</p>
+          <h1>A budget that lives on your computer.</h1>
+          <p class="lede">
+            Budget Tracker keeps your accounts, budgets and plans in one place, on your own machine.
+            No sign-up, no bank login, and nothing uploaded unless you choose to share it.
+          </p>
+          <div class="cta">
+            <a class="btn" data-download href="https://github.com/vidovicjan/budget/releases/latest">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
+              Download for Windows
+            </a>
+            <a class="link" href="https://github.com/vidovicjan/budget">See the source</a>
+          </div>
+          <p class="fine" data-version>Windows 10 and 11. Updates install themselves.</p>
+        </div>
+        <div class="scene scene-hero" data-scene="hero" aria-hidden="true">
+          <canvas></canvas>
+        </div>
+      </section>
+
+      <!-- Budgets -->
+      <section id="budgets" class="band">
+        <div class="wrap split">
+          <div class="scene scene-donut" data-scene="donut" aria-hidden="true">
+            <canvas></canvas>
+          </div>
+          <div class="split-text">
+            <p class="eyebrow">Budgets</p>
+            <h2>See where the month is going, before it's gone.</h2>
+            <p>
+              Give each category a monthly limit and the app shows what's left and how much you can spend per day.
+              Add the things you already know you'll buy, like fuel or a birthday present, and tick them off as you go.
+              If what's still to buy would push a category over, you see that now, not at the end of the month.
+            </p>
+            <figure class="legend-wrap">
+              <ul class="legend" data-legend aria-label="Example month: spending per category">
+                <!-- Filled in by main.js from the same data as the model. -->
+              </ul>
+              <figcaption>An example month. In the model, a slice's width is what you spent and its height is how much of the budget is used.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- Everything else -->
+      <section id="everything" class="wrap block">
+        <p class="eyebrow">What else it does</p>
+        <h2 class="narrow">The everyday money stuff, all in one window.</h2>
+        <dl class="ledger">
+          <div>
+            <dt>Transactions</dt>
+            <dd>Search, filter by category or account, and set anything to repeat: weekly, every two weeks, monthly or yearly.</dd>
+          </div>
+          <div>
+            <dt>Subscriptions and bills</dt>
+            <dd>Add Netflix, rent or insurance once. Payments are added when they're due, and the Budgets page lists what's coming up.</dd>
+          </div>
+          <div>
+            <dt>Accounts and transfers</dt>
+            <dd>Checking, savings, credit card, cash. Moving money between them isn't counted as spending.</dd>
+          </div>
+          <div>
+            <dt>Interest</dt>
+            <dd>Enter your savings rate and how often the bank pays out. Interest is worked out daily, taxed if your bank withholds tax, and added as income.</dd>
+          </div>
+          <div>
+            <dt>Portfolio</dt>
+            <dd>Crypto, stocks and ETFs with live prices, 24-hour change and profit against what you paid. Net worth on the Overview includes them.</dd>
+          </div>
+          <div>
+            <dt>Calendar</dt>
+            <dd>Every day of the month with what came in, what went out, and the payments that are still scheduled.</dd>
+          </div>
+          <div>
+            <dt>Reports</dt>
+            <dd>Totals for the year, your savings rate, a month-by-month breakdown and where the money went.</dd>
+          </div>
+          <div>
+            <dt>Notes</dt>
+            <dd>Pinned notes and checklists for the things that don't fit in a transaction.</dd>
+          </div>
+          <div>
+            <dt>Import and export</dt>
+            <dd>Bring in a CSV from your bank. Export to CSV, or save a full backup as a file.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Advisor -->
+      <section class="wrap block advisor">
+        <div class="advisor-text">
+          <p class="eyebrow">Advisor</p>
+          <h2>A second opinion, with a face.</h2>
+          <p>
+            The Advisor reads your own numbers and points out what matters: spending that jumped, small purchases
+            that added up, how many months your cash would last, a portfolio leaning too hard on one asset.
+            Pick who tells you.
+          </p>
+        </div>
+        <ul class="mascots">
+          <li><img src="img/otto.svg" alt="" width="240" height="280" /><strong>Otto</strong><span>Octopus. Playful, busy, warm.</span></li>
+          <li><img src="img/bit.svg" alt="" width="240" height="280" /><strong>Bit</strong><span>Robot. Precise and a little nerdy.</span></li>
+          <li><img src="img/sprout.svg" alt="" width="240" height="280" /><strong>Sprout</strong><span>Money plant. Patient and calm.</span></li>
+        </ul>
+      </section>
+
+      <!-- Privacy -->
+      <section id="privacy" class="band band-dark">
+        <div class="wrap split split-flip">
+          <div class="split-text">
+            <p class="eyebrow">Your data</p>
+            <h2>It stays on this computer.</h2>
+            <p>
+              Everything is stored in the app's own folder on your machine. There's no account to create and no server
+              holding a copy of your finances.
+            </p>
+            <p>
+              Mistakes are covered too. The app keeps a copy of each budget every day for the last seven days, and
+              another one before anything that replaces it, like restoring a backup. If stored data ever can't be read,
+              the app stops and lets you recover it instead of starting over empty.
+            </p>
+            <table class="leaves">
+              <caption>What leaves your computer</caption>
+              <tbody>
+                <tr>
+                  <th scope="row">Your transactions, balances and notes</th>
+                  <td>Never</td>
+                </tr>
+                <tr>
+                  <th scope="row">Coin names and stock tickers, for live prices</th>
+                  <td>Only if live prices are on. They can be turned off in Settings.</td>
+                </tr>
+                <tr>
+                  <th scope="row">A check for new versions</th>
+                  <td>On start, and every 4 hours</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="scene scene-copies" data-scene="copies" aria-hidden="true">
+            <canvas></canvas>
+            <p class="scene-note">Seven daily copies. When a new day starts, the oldest one goes.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Together -->
+      <section id="together" class="wrap block together">
+        <div class="together-text">
+          <p class="eyebrow">Shared spaces</p>
+          <h2>Split costs without splitting hairs.</h2>
+          <p>
+            Make a space for a partner, your family, roommates or a trip with friends. Each one is its own budget,
+            separate from your personal one. Every expense records who paid and how it's split: equally, by percentage,
+            or not at all.
+          </p>
+          <p>
+            Sharing works with a file you send however you like: email, chat, a USB stick. The other person opens it,
+            and later you swap changes the same way. No accounts on either side.
+          </p>
+        </div>
+        <div class="receipt-wrap">
+        <div class="receipt" role="group" aria-label="Example: settling up after a weekend trip">
+          <p class="receipt-title">Weekend in Mostar</p>
+          <ul>
+            <li><span>Apartment</span><span>Ana paid</span><b>240.00</b></li>
+            <li><span>Fuel</span><span>Marko paid</span><b>65.00</b></li>
+            <li><span>Dinner</span><span>Lea paid</span><b>91.00</b></li>
+            <li><span>Groceries</span><span>Ana paid</span><b>38.00</b></li>
+          </ul>
+          <p class="receipt-sub">Split equally between 3 · 144.67 each</p>
+          <p class="receipt-head">Fewest payments to settle</p>
+          <ul class="settle">
+            <li>Marko pays Ana <b>79.67</b></li>
+            <li>Lea pays Ana <b>53.67</b></li>
+          </ul>
+        </div>
+        </div>
+      </section>
+
+      <!-- Download -->
+      <section id="download" class="band band-coral">
+        <div class="wrap download">
+          <div>
+            <h2>Try it on your next paycheck.</h2>
+            <p>
+              Free for Windows 10 and 11. The first time you run it, Windows may say it protected your PC: choose
+              <em>More info</em>, then <em>Run anyway</em>. Updates after that install without asking.
+            </p>
+          </div>
+          <div class="download-actions">
+            <a class="btn btn-ink" data-download href="https://github.com/vidovicjan/budget/releases/latest">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
+              Download for Windows
+            </a>
+            <p class="fine" data-version-short>Latest version from GitHub</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap foot">
+      <span class="brand brand-quiet"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Budget Tracker</span>
+      <span>An Android version runs the same code and is on its way.</span>
+    </footer>
+  </body>
+</html>
