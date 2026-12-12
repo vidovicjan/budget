@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StoreProvider, useStore } from './store';
-import { UICtx, type Page, type UI } from './ui';
+import { UICtx, type Page, type TxPreset, type UI } from './ui';
 import type { Account, Category, Position, Transaction, Transfer, TxType } from './lib/types';
 import { Sidebar } from './components/Sidebar';
 import { TitleBar } from './components/TitleBar';
@@ -32,7 +32,7 @@ import { openTextFile, saveTextFile } from './lib/files';
 import { sampleData } from './lib/sample';
 import { ConfirmHost, alertDialog, confirmDialog } from './components/Confirm';
 
-type TxDialog = { tx: Transaction | null; type: TxType; date?: string } | null;
+type TxDialog = { tx: Transaction | null; type: TxType; date?: string; preset?: TxPreset } | null;
 type TrDialog = { transfer: Transfer | null; from?: string; to?: string; date?: string } | null;
 type CatDialog = { cat: Category | null; type: TxType } | null;
 type PosDialog = { position: Position | null; accountId?: string } | null;
@@ -138,7 +138,7 @@ function Shell() {
       go,
       month,
       setMonth,
-      addTx: (type: TxType = 'expense', date?: string) => setTxDialog({ tx: null, type, date }),
+      addTx: (type: TxType = 'expense', date?: string, preset?: TxPreset) => setTxDialog({ tx: null, type, date, preset }),
       editTx: (tx: Transaction) => setTxDialog({ tx, type: tx.type }),
       addTransfer: (opts) => setTrDialog({ transfer: null, ...opts }),
       editTransfer: (transfer: Transfer) => setTrDialog({ transfer }),
@@ -191,6 +191,7 @@ function Shell() {
           tx={txDialog.tx}
           defaultType={txDialog.type}
           defaultDate={txDialog.date ?? defaultDate}
+          preset={txDialog.preset}
           onClose={() => setTxDialog(null)}
           onSaved={(m) => showToast(m)}
           onTransfer={() => {

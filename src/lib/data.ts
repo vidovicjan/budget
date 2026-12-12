@@ -1,4 +1,4 @@
-import type { Account, AccountInterest, AppData, Category, Member, Note, Position, Service, Settlement, Split, Transaction, Transfer, TxType } from './types';
+import type { Account, AccountInterest, AppData, Category, Member, Note, Planned, Position, Service, Settlement, Split, Transaction, Transfer, TxType } from './types';
 import { monthOf, todayISO } from './dates';
 import { occurrences } from './services';
 import { existingKeys, isRepeat, occurrenceKey, repeatDates } from './repeat';
@@ -64,6 +64,7 @@ export function emptyData(): AppData {
     categories: defaultCategories(),
     transactions: [],
     services: [],
+    planned: [],
     positions: [],
     notes: [],
     settings: { currency: 'USD', lastBackup: null, livePrices: true, portfolioCurrency: 'USD', theme: 'system' },
@@ -133,6 +134,7 @@ export function normalizeData(raw: unknown): AppData {
       sourceId: typeof t.sourceId === 'string' ? t.sourceId : undefined,
       serviceId: typeof t.serviceId === 'string' ? t.serviceId : undefined,
       ...(typeof t.interestOf === 'string' ? { interestOf: t.interestOf } : {}),
+      ...(typeof t.plannedId === 'string' ? { plannedId: t.plannedId } : {}),
       created: num(t.created, i),
       ...(typeof t.paidBy === 'string' ? { paidBy: t.paidBy } : {}),
       ...(readSplit(t.split) ? { split: readSplit(t.split) } : {}),
@@ -152,6 +154,19 @@ export function normalizeData(raw: unknown): AppData {
       startDate: str(s.startDate),
       autoAdd: s.autoAdd !== false,
       ...stamp(s),
+    }));
+  // Older data has no plans.
+  const planned: Planned[] = (Array.isArray(raw.planned) ? raw.planned : [])
+    .filter(isObj)
+    .filter((p) => /^\d{4}-\d{2}$/.test(str(p.month)) && num(p.amount, NaN) > 0 && categories.some((c) => c.id === p.categoryId))
+    .map((p) => ({
+      id: str(p.id) || uid(),
+      name: str(p.name, 'Planned'),
+      amount: num(p.amount),
+      categoryId: str(p.categoryId),
+      repeat: p.repeat === 'once' ? 'once' : 'monthly',
+      month: str(p.month),
+      ...stamp(p),
     }));
   const positions: Position[] = (Array.isArray(raw.positions) ? raw.positions : [])
     .filter(isObj)
@@ -233,6 +248,7 @@ export function normalizeData(raw: unknown): AppData {
     categories,
     transactions,
     services,
+    planned,
     positions,
     notes,
     settings: {
@@ -326,6 +342,14 @@ export function applyRecurring(d: AppData, today = todayISO()): AppData {
 }
 
 // ---------- selectors ----------
+
+/** Plans that apply to a month (YYYY-MM). */
+export const plansIn = (d: AppData, month: string): Planned[] =>
+  d.planned.filter((p) => (p.repeat === 'once' ? p.month === month : p.month <= month));
+
+/** Purchases of a plan made in a month. */
+export const purchasesOf = (d: AppData, planId: string, month: string): Transaction[] =>
+  d.transactions.filter((t) => t.plannedId === planId && t.type === 'expense' && monthOf(t.date) === month);
 
 export const byDateDesc = (a: Transaction, b: Transaction) =>
   a.date < b.date ? 1 : a.date > b.date ? -1 : b.created - a.created;

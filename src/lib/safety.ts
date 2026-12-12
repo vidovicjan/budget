@@ -31,7 +31,7 @@ async function copyKeys(store: IDBObjectStore, spaceId: string) {
   });
 }
 
-const LISTS = ['transactions', 'services', 'positions', 'notes', 'settlements', 'transfers'];
+const LISTS = ['transactions', 'services', 'planned', 'positions', 'notes', 'settlements', 'transfers'];
 
 /** Entries in a stored budget, or null if it doesn't look like one. */
 export function countEntries(data: unknown): number | null {

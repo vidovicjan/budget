@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import type { Category } from '../lib/types';
+import { PlannedDialog } from '../components/PlannedDialog';
 import { useStore } from '../store';
 import { useUI } from '../ui';
 import { MonthSwitch, PageHeader, Progress } from '../components/common';
 import { Icon } from '../components/Icon';
 import { BudgetBars } from '../components/charts';
 import { daysInMonth, mediumDate, monthLabel, monthOf, monthShort, todayISO } from '../lib/dates';
-import { accountName, categoryLookup, inMonth, spendByCategory, totals, shade } from '../lib/data';
+import { accountName, categoryLookup, inMonth, plansIn, purchasesOf, spendByCategory, totals, shade } from '../lib/data';
 import { money } from '../lib/format';
 import { daysBetween, dueLabel, monthlyCost, nextPayment, scheduleLabel } from '../lib/services';
 import { confirmDialog } from '../components/Confirm';
@@ -16,6 +18,9 @@ export function Budgets() {
   const { data, update } = useStore();
   const ui = useUI();
   const { month } = ui;
+  /** Category whose planned purchases are open in a dialog. */
+  const [planFor, setPlanFor] = useState<string | null>(null);
+  const planCat = planFor ? data.categories.find((c) => c.id === planFor) : undefined;
   const today = todayISO();
   const thisMonth = monthOf(today);
   const days = daysInMonth(month);
@@ -29,6 +34,13 @@ export function Budgets() {
   const totalBudget = cats.reduce((s, c) => s + c.budget, 0);
   const remaining = totalBudget - t.expense;
   const overCount = cats.filter((c) => c.budget > 0 && (spentBy.get(c.id) || 0) > c.budget).length;
+  // Plans for this month, and what's still to buy (plans not yet bought).
+  const plans = plansIn(data, month).map((p) => {
+    const bought = purchasesOf(data, p.id, month);
+    return { p, bought, paid: bought.reduce((s, t) => s + t.amount, 0) };
+  });
+  const toBuy = (catId?: string) => plans.filter((x) => !x.bought.length && (!catId || x.p.categoryId === catId)).reduce((s, x) => s + x.p.amount, 0);
+  const closed = month < thisMonth;
   const uncategorized = [...spentBy.entries()].filter(([id]) => !cats.some((c) => c.id === id)).reduce((s, [, v]) => s + v, 0);
 
   const eyebrow =
@@ -44,11 +56,14 @@ export function Budgets() {
     const parts: string[] = [];
     if (used) parts.push(`its ${used} transaction${used === 1 ? '' : 's'} will be kept as Uncategorized`);
     if (svcs) parts.push(`its ${svcs} subscription${svcs === 1 ? '' : 's'} will be removed`);
+    const plans = data.planned.filter((p) => p.categoryId === c.id).length;
+    if (plans) parts.push(`its ${plans} planned purchase${plans === 1 ? '' : 's'} will be removed`);
     if (!(await confirmDialog({ title: `Delete “${c.name}”?`, message: parts.length ? capital(parts.join(' and ')) + '.' : 'This category will be removed.', danger: true }))) return;
     update((d) => ({
       ...d,
       categories: d.categories.filter((x) => x.id !== c.id),
       services: d.services.filter((s) => s.categoryId !== c.id),
+      planned: d.planned.filter((p) => p.categoryId !== c.id),
     }));
     ui.toast(`"${c.name}" deleted`);
   };
@@ -110,6 +125,7 @@ export function Budgets() {
               value={totalBudget > 0 && month === thisMonth && remaining > 0 ? money(remaining / daysLeft) : '—'}
             />
             <Stat label="Over budget" value={`${overCount} categor${overCount === 1 ? 'y' : 'ies'}`} />
+            {plans.length > 0 && <Stat label={closed ? 'Not bought' : 'Still to buy'} value={money(toBuy())} />}
           </div>
         </section>
 
@@ -163,6 +179,10 @@ export function Budgets() {
             const pct = has ? Math.round((spent / c.budget) * 100) : 0;
             const over = has && spent > c.budget;
             const left = c.budget - spent;
+            const catPlans = plans.filter((x) => x.p.categoryId === c.id);
+            const pending = toBuy(c.id);
+            const planOver = has && !over && !closed && spent + pending > c.budget;
+            const openCount = catPlans.filter((x) => !x.bought.length).length;
             return (
               <article className="cat-card" key={c.id}>
                 <div className="cat-card-head">
@@ -171,6 +191,20 @@ export function Budgets() {
                     <span className="cat-name" title={c.name}>{c.name}</span>
                   </h3>
                   <span className="cat-card-tools">
+                    <button
+                      type="button"
+                      className={`icon-btn plan-btn ${planOver ? 'warn' : ''}`}
+                      title={
+                        !catPlans.length
+                          ? 'Planned purchases'
+                          : `Planned purchases: ${openCount} of ${catPlans.length} still to buy${pending ? ` (${money(pending)})` : ''}${planOver ? `. You'd be ${money(spent + pending - c.budget)} over` : ''}`
+                      }
+                      aria-label={`Planned purchases in ${c.name}${catPlans.length ? `, ${openCount} of ${catPlans.length} still to buy` : ''}`}
+                      onClick={() => setPlanFor(c.id)}
+                    >
+                      <Icon name="checklist" size={16} />
+                      {openCount > 0 && <span className="plan-badge">{openCount}</span>}
+                    </button>
                     <button type="button" className="icon-btn" title="Edit name, color, limit and services" aria-label={`Edit ${c.name}`} onClick={() => ui.editCategory(c)}>
                       <Icon name="edit" size={16} />
                     </button>
@@ -216,6 +250,8 @@ export function Budgets() {
       </section>
 
       <Bills />
+
+      {planCat && <PlannedDialog category={planCat} onClose={() => setPlanFor(null)} />}
     </div>
   );
 }

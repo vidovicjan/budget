@@ -1,6 +1,14 @@
 import { createContext, useContext } from 'react';
 import type { Account, Category, Position, Transaction, Transfer, TxType } from './lib/types';
 
+/** Values to start a new transaction with, e.g. when buying a planned item. */
+export interface TxPreset {
+  categoryId?: string;
+  amount?: number;
+  description?: string;
+  plannedId?: string;
+}
+
 export type Page = 'overview' | 'transactions' | 'calendar' | 'budgets' | 'portfolio' | 'reports' | 'advisor' | 'together' | 'notes' | 'settings';
 
 export interface UI {
@@ -9,7 +17,7 @@ export interface UI {
   /** Selected month, YYYY-MM. */
   month: string;
   setMonth: (m: string) => void;
-  addTx: (type?: TxType, date?: string) => void;
+  addTx: (type?: TxType, date?: string, preset?: TxPreset) => void;
   editTx: (tx: Transaction) => void;
   /** Move money between accounts. */
   addTransfer: (opts?: { from?: string; to?: string; date?: string }) => void;

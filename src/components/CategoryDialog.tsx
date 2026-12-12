@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import type { Category, Frequency, Service, TxType } from '../lib/types';
+import type { Category, Frequency, Planned, Service, TxType } from '../lib/types';
+import { useUI } from '../ui';
 import { useStore } from '../store';
 import { Modal, SelectBox } from './common';
 import { CATEGORY_COLORS, nextColor, uid } from '../lib/data';
 import { money, parseAmount, round2 } from '../lib/format';
 import { monthlyCost, nextPayment, scheduleLabel } from '../lib/services';
-import { mediumDate, todayISO } from '../lib/dates';
+import { mediumDate, monthLabel, monthOf, todayISO } from '../lib/dates';
 import { Icon } from './Icon';
 import { confirmDialog } from './Confirm';
 
@@ -31,7 +32,8 @@ export function CategoryDialog({ cat, type, onClose, onSaved }: Props) {
   const [color, setColor] = useState(cat?.color ?? nextColor(data, type));
   const [limit, setLimit] = useState(cat && cat.budget > 0 ? cat.budget.toFixed(2) : '');
   const [services, setServices] = useState<Service[]>(() => data.services.filter((s) => s.categoryId === cat?.id));
-  /** Id of the service being edited, 'new' for one being added, or null. */
+  const [plans, setPlans] = useState<Planned[]>(() => data.planned.filter((p) => p.categoryId === cat?.id));
+  /** Id of the service or plan being edited, 'new' / 'new-plan' for one being added, or null. */
   const [editing, setEditing] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const kind = cat?.type ?? type;
@@ -42,7 +44,7 @@ export function CategoryDialog({ cat, type, onClose, onSaved }: Props) {
   const nameError = !trimmed ? 'Give the category a name.' : duplicate ? 'A category with this name already exists.' : '';
   const limitValue = limit.trim() ? parseAmount(limit) : 0;
   const limitError = !Number.isFinite(limitValue) || limitValue < 0 ? 'Enter a valid amount, or leave it empty for no limit.' : '';
-  const editingError = editing ? 'Save or cancel the service you are editing first.' : '';
+  const editingError = editing ? 'Save or cancel the item you are editing first.' : '';
   const used = cat ? data.transactions.filter((t) => t.categoryId === cat.id).length : 0;
   const perMonth = services.reduce((s, x) => s + monthlyCost(x), 0);
 
@@ -55,6 +57,7 @@ export function CategoryDialog({ cat, type, onClose, onSaved }: Props) {
       ...d,
       categories: cat ? d.categories.map((c) => (c.id === cat.id ? next : c)) : [...d.categories, next],
       services: [...d.services.filter((s) => s.categoryId !== id), ...services.map((s) => ({ ...s, categoryId: id }))],
+      planned: [...d.planned.filter((p) => p.categoryId !== id), ...plans.map((p) => ({ ...p, categoryId: id }))],
     }));
     onSaved(cat ? 'Category updated' : 'Category added');
     onClose();
@@ -65,14 +68,26 @@ export function CategoryDialog({ cat, type, onClose, onSaved }: Props) {
     const parts = [];
     if (used) parts.push(`its ${used} transaction${used === 1 ? '' : 's'} will be kept as Uncategorized`);
     if (services.length) parts.push(`its ${services.length} service${services.length === 1 ? '' : 's'} will be removed`);
+    if (plans.length) parts.push(`its ${plans.length} planned purchase${plans.length === 1 ? '' : 's'} will be removed`);
     if (!(await confirmDialog({ title: `Delete “${cat.name}”?`, message: parts.length ? capital(parts.join(' and ')) + '.' : 'This category will be removed.', danger: true }))) return;
     update((d) => ({
       ...d,
       categories: d.categories.filter((c) => c.id !== cat.id),
       services: d.services.filter((s) => s.categoryId !== cat.id),
+      planned: d.planned.filter((p) => p.categoryId !== cat.id),
     }));
     onSaved('Category deleted');
     onClose();
+  };
+
+  const savePlan = (p: Planned) => {
+    setPlans((list) => (list.some((x) => x.id === p.id) ? list.map((x) => (x.id === p.id ? p : x)) : [...list, p]));
+    setEditing(null);
+  };
+
+  const removePlan = async (p: Planned) => {
+    if (!(await confirmDialog({ title: `Remove “${p.name}”?`, message: 'Purchases you already marked as bought stay in your transactions.', confirmLabel: 'Remove', danger: true }))) return;
+    setPlans((list) => list.filter((x) => x.id !== p.id));
   };
 
   const saveService = (s: Service) => {
@@ -187,9 +202,56 @@ export function CategoryDialog({ cat, type, onClose, onSaved }: Props) {
                 <Icon name="plus" strokeWidth={2.2} /> Add service
               </button>
             )}
-            {submitted && editingError && <span className="error-text">{editingError}</span>}
           </section>
         )}
+
+        {kind === 'expense' && (
+          <section className="svc-section" aria-labelledby="plan-title">
+            <div className="svc-head">
+              <div className="stack">
+                <h3 id="plan-title" className="label" style={{ margin: 0 }}>
+                  Planned purchases <span className="opt">(optional)</span>
+                </h3>
+                <span className="sub">Things you expect to buy, like gas or supplements. Mark them bought on the Budgets page.</span>
+              </div>
+            </div>
+
+            {plans.length > 0 && (
+              <ul className="svc-list">
+                {plans.map((p) =>
+                  editing === p.id ? (
+                    <li key={p.id}>
+                      <PlanEditor plan={p} onSave={savePlan} onCancel={() => setEditing(null)} />
+                    </li>
+                  ) : (
+                    <li key={p.id} className="svc-item">
+                      <span className="tx-main">
+                        <span className="tx-name">{p.name}</span>
+                        <span className="tx-meta">{planLabel(p)}</span>
+                      </span>
+                      <span className="tx-amt">{money(p.amount)}</span>
+                      <button type="button" className="icon-btn" aria-label={`Edit ${p.name}`} disabled={!!editing} onClick={() => setEditing(p.id)}>
+                        <Icon name="edit" size={16} />
+                      </button>
+                      <button type="button" className="icon-btn" aria-label={`Remove ${p.name}`} disabled={!!editing} onClick={() => removePlan(p)}>
+                        <Icon name="trash" size={16} />
+                      </button>
+                    </li>
+                  )
+                )}
+              </ul>
+            )}
+
+            {editing === 'new-plan' ? (
+              <PlanEditor plan={null} onSave={savePlan} onCancel={() => setEditing(null)} />
+            ) : (
+              <button type="button" className="btn btn-secondary" style={{ alignSelf: 'flex-start' }} disabled={!!editing} onClick={() => setEditing('new-plan')}>
+                <Icon name="plus" strokeWidth={2.2} /> Add planned purchase
+              </button>
+            )}
+          </section>
+        )}
+        {submitted && editingError && <span className="error-text">{editingError}</span>}
 
         <div className="modal-foot">
           {cat && (
@@ -333,6 +395,88 @@ function ServiceEditor({ service, onSave, onCancel }: { service: Service | null;
         </button>
         <button type="button" className="btn btn-dark" onClick={submit}>
           {service ? 'Update service' : 'Add service'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** "Every month from November 2026" / "Only in December 2026" */
+export const planLabel = (p: Planned) => (p.repeat === 'monthly' ? `Every month from ${monthLabel(p.month)}` : `Only in ${monthLabel(p.month)}`);
+
+export function PlanEditor({ plan, onSave, onCancel }: { plan: Planned | null; onSave: (p: Planned) => void; onCancel: () => void }) {
+  const ui = useUI();
+  // New plans start in the month shown on the Budgets page, but never before this month.
+  const start = plan?.month ?? (ui.month > monthOf(todayISO()) ? ui.month : monthOf(todayISO()));
+  const [name, setName] = useState(plan?.name ?? '');
+  const [amount, setAmount] = useState(plan ? plan.amount.toFixed(2) : '');
+  const [repeat, setRepeat] = useState<Planned['repeat']>(plan?.repeat ?? 'monthly');
+  const [month, setMonth] = useState(start);
+  const [tried, setTried] = useState(false);
+
+  const value = parseAmount(amount);
+  const errors = {
+    name: name.trim() ? '' : 'Enter what you plan to buy.',
+    amount: Number.isFinite(value) && value > 0 ? '' : 'Enter an amount greater than zero.',
+    month: /^\d{4}-\d{2}$/.test(month) ? '' : 'Pick a month.',
+  };
+
+  const submit = () => {
+    setTried(true);
+    if (errors.name || errors.amount || errors.month) return;
+    onSave({ id: plan?.id ?? uid(), name: name.trim(), amount: round2(Math.abs(value)), categoryId: plan?.categoryId ?? '', repeat, month });
+  };
+
+  return (
+    // Enter inside the editor saves the plan, not the whole category.
+    <div
+      className="svc-editor"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') {
+          e.preventDefault();
+          submit();
+        }
+      }}
+    >
+      <div className="two">
+        <div className="field" style={{ flexBasis: 240 }}>
+          <label htmlFor="plan-name">What</label>
+          <input id="plan-name" className="input sm" autoFocus placeholder="e.g. Gas" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} aria-invalid={tried && !!errors.name} />
+          {tried && errors.name && <span className="error-text">{errors.name}</span>}
+        </div>
+        <div className="field" style={{ flexBasis: 140 }}>
+          <label htmlFor="plan-amount">Amount</label>
+          <input id="plan-amount" className="input sm" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={tried && !!errors.amount} />
+          {tried && errors.amount && <span className="error-text">{errors.amount}</span>}
+        </div>
+      </div>
+
+      <div className="two">
+        <div className="field">
+          <span className="label" id="plan-repeat-label">
+            How often
+          </span>
+          <div className="toggle" role="group" aria-labelledby="plan-repeat-label" style={{ padding: 3 }}>
+            {(['monthly', 'once'] as const).map((r) => (
+              <button type="button" key={r} aria-pressed={repeat === r} onClick={() => setRepeat(r)} style={{ height: 38 }}>
+                {r === 'monthly' ? 'Every month' : 'One month'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field">
+          <label htmlFor="plan-month">{repeat === 'monthly' ? 'Starting in' : 'Month'}</label>
+          <input id="plan-month" className="input sm" type="month" value={month} onChange={(e) => setMonth(e.target.value)} aria-invalid={tried && !!errors.month} />
+          {tried && errors.month && <span className="error-text">{errors.month}</span>}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+        <button type="button" className="btn btn-secondary" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="button" className="btn btn-dark" onClick={submit}>
+          {plan ? 'Update plan' : 'Add plan'}
         </button>
       </div>
     </div>

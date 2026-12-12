@@ -174,4 +174,23 @@ button, .nav-item, .btn { touch-action: manipulation; }
   .cal-legend { gap: 12px; }
   .notes-layout { min-height: 0; }
   .cat-grid, .acct-grid, .tg-people { gap: 12px; }
+
+  /* Budgets: bigger tap targets in the card header (planned purchases, edit, delete). */
+  .cat-card .cat-card-tools { gap: 2px; margin: -4px -10px 0 0; }
+  .cat-card .cat-card-tools .icon-btn { width: 40px; height: 40px; }
+  .plan-badge { top: 1px; right: 1px; }
+
+  /* Planned purchases sheet: rows fit narrow screens. */
+  .plan-summary-nums { width: 100%; justify-content: space-between; }
+  .plan-list > li { padding: 2px 2px 2px 0; gap: 0; }
+  .plan-row { gap: 10px; padding: 6px 8px 6px 12px; }
+  .plan-amt { margin-right: 0; }
+  .plan-list .icon-btn { width: 40px; height: 40px; }
+}
+
+/* Touch screens: a tapped row shouldn't stay highlighted; show the press instead. */
+@media (hover: none) {
+  .plan-row:hover:not(:disabled) { background: transparent; }
+  .plan-row:hover:not(:disabled) .plan-box { border-color: var(--input-border); }
+  .plan-row:active:not(:disabled) { background: var(--row-hover); }
 }

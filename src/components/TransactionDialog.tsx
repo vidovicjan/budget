@@ -10,11 +10,14 @@ import { repeatDates, repeatLabel, skipKeyFor, unitName } from '../lib/repeat';
 import { money, parseAmount, round2 } from '../lib/format';
 import { Icon } from './Icon';
 import { confirmDialog } from './Confirm';
+import type { TxPreset } from '../ui';
 
 interface Props {
   tx: Transaction | null;
   defaultType: TxType;
   defaultDate: string;
+  /** Starting values for a new transaction. */
+  preset?: TxPreset;
   onClose: () => void;
   onSaved: (message: string) => void;
   /** Switch to the transfer dialog (shown as a third type option for new entries). */
@@ -56,15 +59,17 @@ function presetOf(r: Repeat | null): RepeatKind {
   return 'custom';
 }
 
-export function TransactionDialog({ tx, defaultType, defaultDate, onClose, onSaved, onTransfer }: Props) {
+export function TransactionDialog({ tx, defaultType, defaultDate, preset, onClose, onSaved, onTransfer }: Props) {
   const { data, update, space } = useStore();
   const [type, setType] = useState<TxType>(tx?.type ?? defaultType);
   const firstCat = (t: TxType) => data.categories.find((c) => c.type === t)?.id ?? '';
-  const [categoryId, setCategoryId] = useState(tx?.categoryId ?? firstCat(tx?.type ?? defaultType));
-  const [amount, setAmount] = useState(tx ? tx.amount.toFixed(2) : '');
+  const [categoryId, setCategoryId] = useState(tx?.categoryId ?? preset?.categoryId ?? firstCat(tx?.type ?? defaultType));
+  const [amount, setAmount] = useState(tx ? tx.amount.toFixed(2) : preset?.amount ? preset.amount.toFixed(2) : '');
   const [date, setDate] = useState(tx?.date ?? defaultDate);
   const [accountId, setAccountId] = useState(tx?.accountId ?? data.accounts[0]?.id ?? '');
-  const [description, setDescription] = useState(tx?.description ?? '');
+  const [description, setDescription] = useState(tx?.description ?? preset?.description ?? '');
+  const plannedId = tx?.plannedId ?? preset?.plannedId;
+  const plan = plannedId ? data.planned.find((p) => p.id === plannedId) : undefined;
   const [note, setNote] = useState(tx?.note ?? '');
   const initialKind = presetOf(tx?.repeat ?? null);
   const [repeatKind, setRepeatKind] = useState<RepeatKind>(initialKind);
@@ -154,6 +159,8 @@ export function TransactionDialog({ tx, defaultType, defaultDate, onClose, onSav
       repeat: isCopy ? null : repeatRule,
       sourceId: tx?.sourceId,
       serviceId: tx?.serviceId,
+      // Only an expense in the plan's category counts as buying it.
+      ...(plannedId && type === 'expense' && categoryId === plan?.categoryId ? { plannedId } : {}),
       ...(shared && paidBy ? { paidBy } : {}),
       ...(shared && type === 'expense' ? { split: buildSplit() } : {}),
       ...(tx?.updatedAt ? { updatedAt: tx.updatedAt } : {}),
@@ -401,6 +408,15 @@ export function TransactionDialog({ tx, defaultType, defaultDate, onClose, onSav
           </label>
           <textarea id="tx-note" className="textarea" rows={2} placeholder="Add a short note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
         </div>
+
+        {plan && (
+          <p className="hint" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Icon name="checklist" size={16} />
+            {type === 'expense' && categoryId === plan.categoryId
+              ? `Buys your planned “${plan.name}” (${money(plan.amount)} planned).`
+              : `Not counted as buying “${plan.name}”, because it’s no longer an expense in its category.`}
+          </p>
+        )}
 
         {isCopy ? (
           <p className="hint" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

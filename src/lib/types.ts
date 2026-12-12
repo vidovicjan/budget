@@ -144,6 +144,8 @@ export interface Transaction {
   serviceId?: string;
   /** Set on interest payments generated for this account id. */
   interestOf?: string;
+  /** Set when this is the purchase of a planned item (Planned.id); it counts in that month. */
+  plannedId?: string;
   created: number;
   /** Shared spaces: the member who paid (expense) or received the money (income). */
   paidBy?: string;
@@ -167,6 +169,24 @@ export interface Service {
   startDate: string;
   /** Add each payment to transactions automatically when it falls due. */
   autoAdd: boolean;
+  /** Last change (ms). Used to merge copies of a shared space; set automatically. */
+  updatedAt?: number;
+}
+
+/**
+ * Something you plan to buy in a category, e.g. $100 of gas in "Car". Not a transaction: it is
+ * an expected cost until you mark it bought, which adds a real transaction with `plannedId`.
+ */
+export interface Planned {
+  id: string;
+  name: string;
+  /** Expected cost, in the app currency. */
+  amount: number;
+  categoryId: string;
+  /** monthly: every month from `month` on. once: only in `month`. */
+  repeat: 'monthly' | 'once';
+  /** YYYY-MM. */
+  month: string;
   /** Last change (ms). Used to merge copies of a shared space; set automatically. */
   updatedAt?: number;
 }
@@ -210,6 +230,8 @@ export interface AppData {
   categories: Category[];
   transactions: Transaction[];
   services: Service[];
+  /** Things you plan to buy, per category. */
+  planned: Planned[];
   positions: Position[];
   notes: Note[];
   settings: Settings;
